@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>玫瑰金纜車站</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='30' fill='%23dff1fa'/%3E%3Cpath d='M0 26 H120' stroke='%235d6275' stroke-width='5'/%3E%3Crect x='50' y='18' width='20' height='16' rx='6' fill='%236b6f86'/%3E%3Cpath d='M60 32 V62 M28 74 V96 M92 74 V96' stroke='%237a7f94' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M28 74 Q28 62 40 62 H80 Q92 62 92 74' fill='none' stroke='%237a7f94' stroke-width='6'/%3E%3Crect x='34' y='68' width='52' height='26' rx='8' fill='%237fb8de'/%3E%3Crect x='22' y='92' width='76' height='14' rx='7' fill='%234f8fbf'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#5f4b45; --sub:#9a8a80; --card:#fffaf3; --line:#e6dccf;
+    --accent:#5aa9d6; --accent-d:#3a86b4; --title:#3d7fb3;
+    --s:1; --ox:0px; --oy:0px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:var(--ink);
+    background:#eaf6fc;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
+  button{touch-action:manipulation;font:inherit}
+  #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  #world{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  /* 固定 360x640 的畫面，整體等比例縮放，多出來的地方由背景補滿 */
+  .stage{position:absolute;left:0;top:0;width:360px;height:640px;transform-origin:0 0;
+    transform:translate(var(--ox),var(--oy)) scale(var(--s))}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+
+  .btn{
+    border:none;cursor:pointer;font-weight:bold;letter-spacing:2px;color:#fff;
+    background:var(--accent);padding:11px 30px;border-radius:999px;font-size:16px;
+    box-shadow:0 5px 0 var(--accent-d);transition:transform .1s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--accent-d)}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--line);border:2px solid var(--line)}
+  .btn.gold{background:#eab33f;box-shadow:0 5px 0 #c18a1c}
+  .btn.gold:active{box-shadow:0 2px 0 #c18a1c}
+  .btn.small{padding:7px 15px;font-size:14px;letter-spacing:1px}
+
+  /* 首頁 */
+  .ttl{position:absolute;left:0;right:0;top:30px;text-align:center;pointer-events:none}
+  .ttl h1{font-size:40px;letter-spacing:6px;color:var(--title);
+    text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff}
+  .ttl .sub{display:inline-block;margin-top:8px;font-size:14.5px;color:#5c7f99;background:rgba(255,255,255,.85);
+    padding:3px 14px;border-radius:999px;font-weight:bold;letter-spacing:1px}
+  .card{position:absolute;left:14px;right:14px;bottom:14px;background:rgba(255,250,243,.97);
+    border:3px solid var(--line);border-radius:24px;padding:14px 16px 16px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.05)}
+  .rules{font-size:14px;line-height:1.75;text-align:left}
+  .rules b{color:var(--accent-d)}
+  .rules .bad{color:#d0564a}
+  .bestrow{margin:10px 0 12px;font-size:14px;color:var(--sub)}
+  .bestrow b{font-size:20px;color:var(--title);margin:0 3px}
+  .minirow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+  .chipbtn{cursor:pointer;display:flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--line);
+    border-radius:999px;padding:4px 12px 4px 6px;font-size:13px;font-weight:bold;color:var(--ink);box-shadow:0 3px 0 var(--line)}
+  .chipbtn svg{width:24px;height:24px}
+
+  /* 遊戲中 */
+  .hud{position:absolute;left:10px;right:10px;top:10px;display:flex;align-items:flex-start;justify-content:space-between}
+  .pill{background:#fff;border:3px solid var(--line);border-radius:22px;padding:2px 16px 4px;text-align:center;box-shadow:0 4px 0 var(--line);min-width:118px}
+  .pill .l{font-size:11.5px;color:var(--sub);letter-spacing:2px}
+  .pill .n{font-size:28px;font-weight:bold;color:var(--title);line-height:1.05}
+  .pill .n small{font-size:13px;color:var(--sub);margin-left:3px}
+  .goal{font-size:11.5px;color:#5c7f99;margin-top:5px;text-align:center;font-weight:bold;
+    background:rgba(255,255,255,.85);border-radius:999px;padding:1px 8px}
+  .stars{display:flex;gap:2px;background:rgba(255,255,255,.9);border:2px solid var(--line);border-radius:999px;padding:4px 8px}
+  .stars svg{width:22px;height:22px;display:block}
+  .tip{position:absolute;left:0;right:0;bottom:12px;text-align:center;pointer-events:none;transition:opacity .4s}
+  .tip span{display:inline-block;background:rgba(255,255,255,.95);border:2px solid var(--line);border-radius:999px;
+    padding:5px 14px;font-size:13.5px;font-weight:bold;color:var(--title)}
+  .tip.hide{opacity:0}
+  .toast{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;
+    background:#fff6d8;border:3px solid #eab33f;color:#a8701e;border-radius:999px;padding:6px 16px;
+    font-weight:bold;font-size:15px;letter-spacing:1px;display:none;align-items:center;gap:6px}
+  .toast svg{width:22px;height:22px}
+  .toast.on{display:flex;animation:toast 1.8s ease both}
+  @keyframes toast{0%{opacity:0;transform:translate(-50%,-10px) scale(.7)}12%{opacity:1;transform:translate(-50%,0) scale(1.06)}
+    20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
+
+  /* 彈窗 */
+  .modal{position:fixed;inset:0;background:rgba(70,90,110,.38);display:none;z-index:80}
+  .modal.on{display:block}
+  .modal .stage{display:flex;align-items:center;justify-content:center;padding:14px}
+  .panel{
+    background:var(--card);border:3px solid var(--line);border-radius:28px;padding:20px 18px;
+    text-align:center;width:100%;box-shadow:0 8px 0 var(--line);animation:pop .35s cubic-bezier(.3,1.6,.6,1)
+  }
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .panel h2{color:var(--title);letter-spacing:3px;font-size:25px;margin:2px 0 6px}
+  .panel p{color:var(--sub);line-height:1.7;margin-bottom:10px;font-size:14.5px}
+  .panel .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .bigscore{font-size:56px;font-weight:bold;color:var(--title);line-height:1}
+  .bigscore small{font-size:18px;color:var(--sub);margin-left:4px}
+  .newrec{display:inline-block;background:#e8553f;color:#fff;font-size:12.5px;font-weight:bold;letter-spacing:2px;
+    border-radius:999px;padding:2px 10px;margin-left:6px;vertical-align:middle;animation:pop .4s .2s both}
+  .bestline{font-size:13.5px;color:var(--sub);margin:6px 0 12px}
+  .tiers{display:flex;justify-content:center;gap:8px;margin:4px 0 14px}
+  .tier{width:84px;border:2px solid var(--line);border-radius:16px;padding:6px 2px;background:#fff}
+  .tier .ts{display:flex;justify-content:center;gap:1px}
+  .tier .ts svg{width:16px;height:16px}
+  .tier .tn{font-size:12.5px;font-weight:bold;margin-top:2px;color:var(--sub)}
+  .tier.got{border-color:#eab33f;background:#fff6d8}
+  .tier.got .tn{color:#a8701e}
+  .certcall{margin-bottom:12px}
+  .needtxt{font-size:13.5px;color:#5c7f99;margin-bottom:12px;font-weight:bold}
+  .reclist{width:100%;border-collapse:collapse;margin:4px 0 14px;font-size:14.5px}
+  .reclist td{padding:6px 4px;border-bottom:2px dashed var(--line)}
+  .reclist td:first-child{width:36px;color:var(--sub);font-weight:bold}
+  .reclist td:nth-child(2){font-weight:bold;color:var(--title);text-align:left}
+  .reclist td:last-child{text-align:right;color:var(--sub);font-size:12.5px}
+  .rech{font-weight:bold;color:var(--title);letter-spacing:2px;text-align:left;margin:4px 0 2px;font-size:14px}
+  .emptyrec{color:var(--sub);font-size:13.5px;padding:10px 0 14px}
+
+  /* 證書 */
+  .cert{position:absolute;left:15px;top:16px;width:330px;border-radius:14px;padding:10px;background:var(--c1);box-shadow:0 10px 0 rgba(0,0,0,.08)}
+  .cert-in{position:relative;background:#fffdf6;border:3px solid var(--c2);border-radius:8px;padding:16px 16px 14px;text-align:center;
+    background-image:radial-gradient(var(--c3) 1.5px,transparent 2px);background-size:18px 18px;outline:2px dashed var(--c2);outline-offset:-10px}
+  .cert-top svg{width:90px;height:60px}
+  .ct1{font-size:30px;font-weight:bold;letter-spacing:6px;color:var(--c4);margin-top:2px}
+  .ct2{font-size:10.5px;letter-spacing:1.5px;white-space:nowrap;color:var(--c2);margin-top:2px}
+  .cstars{display:flex;justify-content:center;gap:4px;margin:8px 0 2px}
+  .cstars svg{width:28px;height:28px}
+  .cname{margin:8px auto 4px;width:80%;border-bottom:3px solid var(--c2)}
+  .cname input{width:100%;border:none;background:transparent;text-align:center;font:inherit;font-size:24px;font-weight:bold;color:var(--ink);
+    letter-spacing:3px;padding:2px;outline:none;user-select:text;-webkit-user-select:text}
+  .cname input::placeholder{color:#cdb9a3;font-size:16px;font-weight:normal;letter-spacing:1px}
+  .ctext{font-size:14.5px;line-height:1.85;color:var(--ink);margin:8px 2px 4px}
+  .ctext b{color:var(--c4)}
+  .cani{display:flex;justify-content:center;gap:0;margin:4px 0}
+  .cani svg{width:44px;height:44px}
+  .cfoot{display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px;padding:0 6px}
+  .cdate{text-align:left;font-size:12.5px;color:var(--sub);line-height:1.6}
+  .cdate b{color:var(--ink);font-size:14px}
+  .seal{width:76px;height:76px;transform:rotate(-12deg)}
+  .certtools{position:absolute;left:0;right:0;bottom:22px;display:flex;gap:10px;justify-content:center}
+</style>
+</head>
+<body>
+<div id="probe"></div>
+<svg id="world" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="skyG" gradientUnits="userSpaceOnUse" x1="0" y1="-160" x2="0" y2="320">
+      <stop offset="0" stop-color="#a9d6f1"/><stop offset="1" stop-color="#eef8fd"/>
+    </linearGradient>
+  </defs>
+  <g id="bg"></g>
+  <g id="chairLayer"></g>
+  <g id="queueLayer"></g>
+  <g id="fxLayer"></g>
+  <g id="snowLayer"></g>
+</svg>
+
+<div class="stage" id="main">
+  <!-- 首頁 -->
+  <section class="screen on" id="sTitle">
+    <div class="ttl"><h1>玫瑰金纜車站</h1></div>
+    <div class="card">
+      <div class="bestrow">最高紀錄<b id="bestTitle">0</b>隻</div>
+      <button class="btn" id="startBtn">開始上班</button>
+      <div class="minirow" id="titleRow"></div>
+    </div>
+  </section>
+
+  <!-- 遊戲 HUD -->
+  <section class="screen" id="sGame">
+    <div class="hud">
+      <button class="btn ghost small" id="pauseBtn">暫停</button>
+      <div>
+        <div class="pill"><div class="l">已送上纜車</div><div class="n"><span id="scoreNum">0</span><small>隻</small></div></div>
+        <div class="goal" id="goalTxt">下一個目標 10 隻</div>
+      </div>
+      <div class="stars" id="hudStars"></div>
+    </div>
+    <div class="toast" id="toast"></div>
+  </section>
+
+  <!-- 證書 -->
+  <section class="screen" id="sCert">
+    <div class="cert" id="certBox"><div class="cert-in">
+      <div class="cert-top"><svg id="certTop" viewBox="0 0 96 64"></svg></div>
+      <div class="ct1">纜車證書</div>
+      <div class="ct2" id="certSub"></div>
+      <div class="cstars" id="certStars"></div>
+      <div class="cname"><input id="certName" maxlength="10" placeholder="點這裡寫上你的名字"></div>
+      <div class="ctext" id="certText"></div>
+      <div class="cani" id="certAni"></div>
+      <div class="cfoot"><div class="cdate">頒發日期<br><b id="certDate"></b></div><svg class="seal" id="certSeal" viewBox="0 0 100 100"></svg></div>
+    </div></div>
+    <div class="certtools">
+      <button class="btn ghost small" id="certHome">回首頁</button>
+      <button class="btn small" id="certPlay">再玩一次</button>
+    </div>
+  </section>
+</div>
+
+<!-- 結算 -->
+<div class="modal" id="overModal"><div class="stage"><div class="panel">
+  <h2 id="overTitle">哎呀！</h2>
+  <p id="overReason"></p>
+  <div class="bigscore"><span id="overScore">0</span><small>隻</small><span class="newrec" id="newRec">新紀錄</span></div>
+  <div class="bestline" id="overBest"></div>
+  <div class="tiers" id="overTiers"></div>
+  <div class="certcall" id="certCall"></div>
+  <div class="row">
+    <button class="btn ghost small" id="overHome">回首頁</button>
+    <button class="btn small" id="overAgain">再玩一次</button>
+  </div>
+</div></div></div>
+
+<!-- 暫停 -->
+<div class="modal" id="pauseModal"><div class="stage"><div class="panel">
+  <h2>休息一下</h2>
+  <p>纜車也跟著停下來等你喔</p>
+  <div class="row">
+    <button class="btn ghost small" id="pauseHome">回首頁</button>
+    <button class="btn small" id="pauseGo">繼續上班</button>
+  </div>
+</div></div></div>
+
+<!-- 紀錄 -->
+<div class="modal" id="recModal"><div class="stage"><div class="panel">
+  <h2>我的紀錄</h2>
+  <div class="rech">最高分數</div>
+  <div id="recTop"></div>
+  <div class="rech">纜車證書</div>
+  <div id="recCert"></div>
+  <div class="row"><button class="btn small" id="recClose">關閉</button></div>
+</div></div></div>
+
+<script>
+const $ = id=>document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const KEY = 'ski-lift-';
+
+/* ================= 場景數值（以 360x640 為準） ================= */
+const CABLE_Y = 170, SEAT_Y = 132, BOARD_X = 180, ZONE = 26, SP = 120;
+const STAND_Y = 345, S_STAND = .64, S_SEAT = .58;
+const V0 = 72, VMAX = 300, IDLE = 45;
+const TIERS = [0, 10, 25, 50];
+const STAR_NAME = ['', '一星', '二星', '三星'];
+const QPOS = [[180,345],[180,415],[240,415],[300,415],[300,485],[240,485],[180,485],[120,485],[60,485],
+              [60,555],[120,555],[180,555],[240,555],[300,555]];
+const STAFF_POS = [70,402];
+
+/* ================= 圖案 ================= */
+const EYES = (x1,x2,y,r=3.4)=>`<circle cx="${x1}" cy="${y}" r="${r}" fill="#4b4566"/><circle cx="${x2}" cy="${y}" r="${r}" fill="#4b4566"/>`;
+const SMILE = (x,y,w=6)=>`<path d="M${x-w} ${y} q${w} ${w*.8} ${w*2} 0" fill="none" stroke="#4b4566" stroke-width="2.8" stroke-linecap="round"/>`;
+const CHEEK = (x1,x2,y)=>`<ellipse cx="${x1}" cy="${y}" rx="4.5" ry="3" fill="#f7a9a0"/><ellipse cx="${x2}" cy="${y}" rx="4.5" ry="3" fill="#f7a9a0"/>`;
+const SHADOW = `<ellipse cx="50" cy="92" rx="28" ry="4.5" fill="rgba(70,110,150,.14)"/>`;
+
+const ANI = {
+  rabbit:{scarf:80, svg:`
+    <ellipse cx="38" cy="28" rx="9" ry="22" fill="#fff" stroke="#d8cdc4" stroke-width="2.5"/><ellipse cx="38" cy="30" rx="4.5" ry="15" fill="#f5b7c2"/>
+    <ellipse cx="62" cy="28" rx="9" ry="22" fill="#fff" stroke="#d8cdc4" stroke-width="2.5"/><ellipse cx="62" cy="30" rx="4.5" ry="15" fill="#f5b7c2"/>
+    <ellipse cx="50" cy="64" rx="27" ry="24" fill="#fff" stroke="#d8cdc4" stroke-width="2.5"/>
+    ${EYES(42,58,61)}<ellipse cx="50" cy="67" rx="2.7" ry="2" fill="#e8848f"/>${SMILE(50,70.5,6)}${CHEEK(32,68,70)}`},
+  chick:{scarf:79, svg:`
+    <path d="M42 89 v-5 M58 89 v-5" stroke="#f2a24a" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="21" cy="62" rx="8" ry="12" transform="rotate(25 21 62)" fill="#ffd66a" stroke="#e2b048" stroke-width="2.2"/>
+    <ellipse cx="79" cy="62" rx="8" ry="12" transform="rotate(-25 79 62)" fill="#ffd66a" stroke="#e2b048" stroke-width="2.2"/>
+    <circle cx="50" cy="57" r="30" fill="#ffe489" stroke="#e2b048" stroke-width="2.5"/>
+    <path d="M46 28 Q44 16 50 14 Q50 21 54 16 Q57 22 52 28" fill="#ffe489" stroke="#e2b048" stroke-width="2.2" stroke-linejoin="round"/>
+    ${EYES(41,59,53)}<path d="M45 59 L55 59 L50 65Z" fill="#f2a24a" stroke="#e08a32" stroke-width="1.6" stroke-linejoin="round"/>${CHEEK(31,69,62)}`},
+  frog:{scarf:81, svg:`
+    <ellipse cx="50" cy="63" rx="35" ry="25" fill="#a6dc84" stroke="#76b259" stroke-width="2.5"/>
+    <circle cx="31" cy="40" r="12" fill="#a6dc84" stroke="#76b259" stroke-width="2.5"/>
+    <circle cx="69" cy="40" r="12" fill="#a6dc84" stroke="#76b259" stroke-width="2.5"/>
+    <circle cx="31" cy="40" r="7.5" fill="#fff"/><circle cx="69" cy="40" r="7.5" fill="#fff"/>
+    ${EYES(31,69,41,3.6)}${SMILE(50,66,9)}${CHEEK(26,74,64)}`},
+  mouse:{scarf:78, svg:`
+    <circle cx="25" cy="38" r="14" fill="#d6d0d6" stroke="#a79fa8" stroke-width="2.5"/><circle cx="25" cy="38" r="7.5" fill="#f5b7c2"/>
+    <circle cx="75" cy="38" r="14" fill="#d6d0d6" stroke="#a79fa8" stroke-width="2.5"/><circle cx="75" cy="38" r="7.5" fill="#f5b7c2"/>
+    <ellipse cx="50" cy="60" rx="27" ry="25" fill="#e6e1e6" stroke="#a79fa8" stroke-width="2.5"/>
+    ${EYES(42,58,58)}<ellipse cx="50" cy="64" rx="2.7" ry="2" fill="#e8848f"/>${SMILE(50,67.5,6)}${CHEEK(32,68,67)}`},
+  cow:{scarf:0, svg:`
+    <path d="M30 30 Q22 14 30 8 Q30 20 38 26Z" fill="#f3e6c8" stroke="#c9b48a" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M70 30 Q78 14 70 8 Q70 20 62 26Z" fill="#f3e6c8" stroke="#c9b48a" stroke-width="2.2" stroke-linejoin="round"/>
+    <ellipse cx="16" cy="44" rx="11" ry="6.5" transform="rotate(-20 16 44)" fill="#fff" stroke="#b9aea6" stroke-width="2.2"/>
+    <ellipse cx="84" cy="44" rx="11" ry="6.5" transform="rotate(20 84 44)" fill="#fff" stroke="#b9aea6" stroke-width="2.2"/>
+    <ellipse cx="50" cy="56" rx="30" ry="29" fill="#fff" stroke="#b9aea6" stroke-width="2.5"/>
+    <path d="M28 38 C34 32 43 35 41 43 C39 48 30 48 27 45Z" fill="#5a5470"/>
+    <path d="M67 54 C72 50 79 54 77 60 C74 64 67 62 67 54Z" fill="#5a5470"/>
+    ${EYES(40,60,52)}<ellipse cx="50" cy="72" rx="19" ry="12" fill="#f9c3cc"/>
+    <ellipse cx="44" cy="69" rx="2.4" ry="3.2" fill="#d27f90"/><ellipse cx="56" cy="69" rx="2.4" ry="3.2" fill="#d27f90"/>
+    ${SMILE(50,76,5)}${CHEEK(28,72,64)}`},
+  pig:{scarf:82, svg:`
+    <path d="M24 40 Q18 20 28 18 Q36 22 40 32Z" fill="#f4a8ae" stroke="#d98a92" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M76 40 Q82 20 72 18 Q64 22 60 32Z" fill="#f4a8ae" stroke="#d98a92" stroke-width="2.2" stroke-linejoin="round"/>
+    <circle cx="50" cy="58" r="30" fill="#f9c6c4" stroke="#df9fa0" stroke-width="2.5"/>
+    ${EYES(40,60,51)}
+    <ellipse cx="50" cy="65" rx="11" ry="8" fill="#f3a2ab" stroke="#d98a92" stroke-width="2"/>
+    <ellipse cx="46" cy="65" rx="2" ry="2.8" fill="#c96b78"/><ellipse cx="54" cy="65" rx="2" ry="2.8" fill="#c96b78"/>
+    ${SMILE(50,76,5)}${CHEEK(30,70,63)}`},
+  penguin:{scarf:68, svg:`
+    <ellipse cx="40" cy="90" rx="7" ry="3.5" fill="#f2a24a"/><ellipse cx="60" cy="90" rx="7" ry="3.5" fill="#f2a24a"/>
+    <ellipse cx="20" cy="62" rx="7" ry="15" transform="rotate(18 20 62)" fill="#56607d" stroke="#3d4560" stroke-width="2"/>
+    <ellipse cx="80" cy="62" rx="7" ry="15" transform="rotate(-18 80 62)" fill="#56607d" stroke="#3d4560" stroke-width="2"/>
+    <ellipse cx="50" cy="56" rx="30" ry="33" fill="#56607d" stroke="#3d4560" stroke-width="2.5"/>
+    <path d="M50 40 C34 34 26 48 30 62 C32 78 42 86 50 86 C58 86 68 78 70 62 C74 48 66 34 50 40Z" fill="#fff"/>
+    ${EYES(41,59,52)}<path d="M44 58 L56 58 L50 65Z" fill="#f2a24a" stroke="#e08a32" stroke-width="1.6" stroke-linejoin="round"/>${CHEEK(33,67,62)}`},
+  fox:{scarf:81, svg:`
+    <path d="M18 46 L22 12 L44 30Z" fill="#f2a15a" stroke="#c9773a" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 38 L26 20 L37 31Z" fill="#fff1e0"/>
+    <path d="M82 46 L78 12 L56 30Z" fill="#f2a15a" stroke="#c9773a" stroke-width="2.4" stroke-linejoin="round"/><path d="M76 38 L74 20 L63 31Z" fill="#fff1e0"/>
+    <path d="M14 54 C14 34 30 26 50 26 C70 26 86 34 86 54 C86 74 68 88 50 88 C32 88 14 74 14 54Z" fill="#f2a15a" stroke="#c9773a" stroke-width="2.5"/>
+    <path d="M28 64 C34 56 44 58 50 66 C56 58 66 56 72 64 C68 80 58 88 50 88 C42 88 32 80 28 64Z" fill="#fff8ee"/>
+    ${EYES(39,61,52)}<ellipse cx="50" cy="66" rx="4" ry="3" fill="#4b4566"/>${SMILE(50,72,4)}${CHEEK(27,73,61)}`},
+  bear:{scarf:83, svg:`
+    <circle cx="25" cy="32" r="12" fill="#c9915e" stroke="#9a6a44" stroke-width="2.5"/><circle cx="25" cy="32" r="6" fill="#f0c9a0"/>
+    <circle cx="75" cy="32" r="12" fill="#c9915e" stroke="#9a6a44" stroke-width="2.5"/><circle cx="75" cy="32" r="6" fill="#f0c9a0"/>
+    <circle cx="50" cy="58" r="31" fill="#c9915e" stroke="#9a6a44" stroke-width="2.5"/>
+    <ellipse cx="50" cy="69" rx="14" ry="10.5" fill="#f3dcc0"/>
+    ${EYES(39,61,52)}<ellipse cx="50" cy="64" rx="4.5" ry="3.2" fill="#5a3e2e"/>${SMILE(50,71,4)}${CHEEK(28,72,62)}`},
+  cat:{scarf:81, svg:`
+    <path d="M18 46 L20 16 L42 32Z" fill="#d9d5df" stroke="#9893a3" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 39 L25 24 L36 33Z" fill="#f5b7c2"/>
+    <path d="M82 46 L80 16 L58 32Z" fill="#d9d5df" stroke="#9893a3" stroke-width="2.4" stroke-linejoin="round"/><path d="M76 39 L75 24 L64 33Z" fill="#f5b7c2"/>
+    <ellipse cx="50" cy="60" rx="34" ry="27" fill="#d9d5df" stroke="#9893a3" stroke-width="2.5"/>
+    <path d="M44 36 v7 M50 34 v8 M56 36 v7" stroke="#aaa4b6" stroke-width="3" stroke-linecap="round"/>
+    ${EYES(39,61,57)}<path d="M47 62 L53 62 L50 65Z" fill="#e8848f"/>
+    <path d="M44 67 q3 3 6 0 q3 3 6 0" fill="none" stroke="#4b4566" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M14 62 h12 M15 68 l11 -2 M86 62 h-12 M85 68 l-11 -2" stroke="#9893a3" stroke-width="2" stroke-linecap="round"/>
+    ${CHEEK(30,70,65)}`}
+};
+const KINDS = Object.keys(ANI);
+const SCARF = ['#e8553f','#5aa9d6','#8cc66a','#eab33f','#b08cf0','#f48fa8'];
+function scarfSVG(y,c){
+  if(!y) return '';
+  return `<path d="M29 ${y} Q50 ${y+8} 71 ${y} L71 ${y+8} Q50 ${y+16} 29 ${y+8}Z" fill="${c}"/>
+    <path d="M60 ${y+9} L63 ${y+21} L70 ${y+20} L66 ${y+7}Z" fill="${c}"/>
+    <path d="M33 ${y+4} L33 ${y+9} M41 ${y+6} L41 ${y+11} M49 ${y+7} L49 ${y+12} M57 ${y+6} L57 ${y+11}" stroke="#fff" stroke-width="2" opacity=".6" stroke-linecap="round"/>`;
+}
+function aniInner(kind,scarfC,shadow=true){ return (shadow?SHADOW:'')+ANI[kind].svg+scarfSVG(ANI[kind].scarf,scarfC); }
+function rnd(a){ return a[Math.floor(Math.random()*a.length)]; }
+
+/* 工作人員：戴毛帽、穿紅色背心的北極熊（ 0 0 100 130，腳在 50,124 ） */
+const STAFF_SVG = `
+  <ellipse cx="50" cy="124" rx="30" ry="5" fill="rgba(70,110,150,.16)"/>
+  <path d="M22 124 C20 96 30 80 50 80 C70 80 80 96 78 124Z" fill="#e8553f" stroke="#b9402f" stroke-width="2.5"/>
+  <path d="M50 84 V122" stroke="#b9402f" stroke-width="2"/>
+  <rect x="23" y="104" width="54" height="6" fill="#ffd166"/>
+  <rect x="55" y="88" width="15" height="10" rx="2.5" fill="#fff" stroke="#b9402f" stroke-width="1.5"/>
+  <path d="M28 92 C18 100 18 112 24 117" stroke="#e8553f" stroke-width="11" stroke-linecap="round" fill="none"/>
+  <circle cx="24" cy="118" r="5.5" fill="#fff" stroke="#cfd8e3" stroke-width="1.5"/>
+  <g transform="translate(50 80) scale(1.35) translate(-50 -80)">
+  <circle cx="50" cy="58" r="25" fill="#fff" stroke="#cfd8e3" stroke-width="2.5"/>
+  <path d="M25 54 Q25 30 50 30 Q75 30 75 54Z" fill="#5aa9d6"/>
+  <rect x="23" y="49" width="54" height="9" rx="4.5" fill="#3a86b4"/>
+  <circle cx="50" cy="28" r="6.5" fill="#fff" stroke="#cfd8e3" stroke-width="1.5"/>
+  ${EYES(42,58,65,3.2)}
+  <ellipse cx="50" cy="72" rx="9" ry="6.5" fill="#f1f4f8"/>
+  <ellipse cx="50" cy="69.5" rx="3.5" ry="2.5" fill="#4b4566"/>
+  ${SMILE(50,74,3.5)}${CHEEK(34,66,71)}
+  </g>
+  <g id="staffArm">
+    <path d="M88 40 L110 46 L88 52Z" fill="#ffd166" stroke="#e0a92a" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M87 70 L88 38" stroke="#9a6a44" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M72 92 C80 84 84 76 86 70" stroke="#e8553f" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <circle cx="86.5" cy="69" r="5.5" fill="#fff" stroke="#cfd8e3" stroke-width="1.5"/>
+  </g>`;
+
+/* 星星 */
+function starD(cx,cy,R,r){ let d=''; for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r:R; d+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(2)+' '+(cy+Math.sin(a)*rr).toFixed(2)+' '; } return d+'Z'; }
+function starSVG(on,vb=24){
+  return `<svg viewBox="0 0 24 24"><path d="${starD(12,12.6,10.5,4.8)}" fill="${on?'#ffd45a':'#eee6da'}" stroke="${on?'#d9a22a':'#d6cbbb'}" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+
+/* 纜車椅 */
+function chairInner(state){
+  const broken = state==='broken';
+  const c = broken?'#cdd2db':'#7fb8de', cd = broken?'#a2a8b5':'#4f8fbf';
+  let s = `<path d="M0 6 V92" stroke="#7a7f94" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-34 128 V100 Q-34 92 -26 92 H26 Q34 92 34 100 V128" fill="none" stroke="#7a7f94" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="-9" y="-7" width="18" height="14" rx="5" fill="#6b6f86"/>`;
+  if(!broken){
+    s += `<rect x="-29" y="98" width="58" height="26" rx="7" fill="${c}" stroke="${cd}" stroke-width="2.5"/>
+      <path d="M-20 106 H20" stroke="#a9d3ef" stroke-width="3" stroke-linecap="round"/>
+      <g class="pax"></g>
+      <rect x="-38" y="124" width="76" height="12" rx="6" fill="${c}" stroke="${cd}" stroke-width="2.5"/>`;
+  }else{
+    s += `<rect x="-29" y="98" width="58" height="26" rx="7" fill="${c}" stroke="${cd}" stroke-width="2.5"/>
+      <path d="M-4 98 L3 106 L-3 112 L5 120 L1 124" fill="none" stroke="#7d8391" stroke-width="2.2" stroke-linejoin="round"/>
+      <g transform="rotate(34 34 126)"><rect x="-38" y="124" width="76" height="12" rx="6" fill="${c}" stroke="${cd}" stroke-width="2.5"/>
+      <path d="M-14 124 L-10 130 L-15 136" fill="none" stroke="#7d8391" stroke-width="2"/></g>
+      <g transform="translate(0 58)"><path d="M-12 -14 L0 -22 L12 -14" fill="none" stroke="#7a7f94" stroke-width="2"/>
+      <rect x="-18" y="-12" width="36" height="22" rx="5" fill="#e0524a" stroke="#fff" stroke-width="2"/>
+      <text y="4" text-anchor="middle" font-size="12" font-weight="bold" fill="#fff" letter-spacing="1">故障</text></g>`;
+  }
+  return s;
+}
+
+/* ================= SVG 工具 ================= */
+function node(tag,attrs={},html){ const n=document.createElementNS(NS,tag); for(const k in attrs) n.setAttribute(k,attrs[k]); if(html!=null) n.innerHTML=html; return n; }
+function setT(n,x,y,s,rot=0,ay=92){ n.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)}) translate(-50 -${ay})`); }
+const lerp=(a,b,k)=>a+(b-a)*k;
+const easeOut=k=>1-(1-k)*(1-k);
+const easeInOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+
+/* ================= 畫面大小：遊戲場景不變形，多的地方給背景 ================= */
+const world=$('world'), bgL=$('bg'), chairL=$('chairLayer'), queueL=$('queueLayer'), fxL=$('fxLayer'), snowL=$('snowLayer');
+let VIEW={x:0,y:0,w:360,h:640};
+function layout(){
+  if(document.activeElement && document.activeElement.tagName==='INPUT') return; // 打字時鍵盤彈出不要重排
+  const W=window.innerWidth, H=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  const cs=getComputedStyle($('probe'));
+  const st=parseFloat(cs.paddingTop)||0, sb=parseFloat(cs.paddingBottom)||0;
+  const s=Math.min(W/360,(H-st-sb)/640);
+  const ox=(W-360*s)/2, oy=st+((H-st-sb)-640*s)/2;
+  const r=document.documentElement.style;
+  r.setProperty('--s',s); r.setProperty('--ox',ox+'px'); r.setProperty('--oy',oy+'px');
+  VIEW={x:-ox/s,y:-oy/s,w:W/s,h:H/s};
+  world.setAttribute('viewBox',`${VIEW.x} ${VIEW.y} ${VIEW.w} ${VIEW.h}`);
+  window.scrollTo(0,0);
+}
+
+/* ================= 背景（畫得很寬，任何比例都補得滿） ================= */
+function pine(x,y,s){ return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="3" rx="24" ry="5" fill="rgba(70,110,150,.13)"/>
+  <rect x="-5" y="-14" width="10" height="17" rx="3" fill="#9a6a44"/>
+  <path d="M0 -78 L22 -46 L12 -46 L28 -14 L-28 -14 L-12 -46 L-22 -46Z" fill="#4f9a6a" stroke="#3b7d55" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M0 -78 L10 -64 Q0 -60 -10 -64Z M-12 -46 L12 -46 L17 -38 Q0 -32 -17 -38Z M-24 -18 L24 -18 L27 -14 Q0 -8 -27 -14Z" fill="#fff"/></g>`; }
+function buildBG(){
+  let s = `<rect x="-4000" y="-5000" width="8360" height="5330" fill="url(#skyG)"/>
+    <circle cx="300" cy="62" r="40" fill="#fff8e0" opacity=".55"/><circle cx="300" cy="62" r="24" fill="#fff6d2"/>`;
+  // 雲
+  [[-260,70,1],[40,58,.9],[200,104,.7],[470,46,1],[720,88,.9],[-520,40,.8]].forEach(([x,y,k])=>{
+    s += `<g transform="translate(${x} ${y}) scale(${k})" fill="#fff" opacity=".9"><ellipse cx="0" cy="0" rx="34" ry="12"/><ellipse cx="-14" cy="-8" rx="16" ry="12"/><ellipse cx="10" cy="-12" rx="18" ry="14"/></g>`;
+  });
+  // 遠山
+  let far='M-4000 330 ', caps='';
+  for(let x=-3200,i=0;x<=3600;x+=190,i++){
+    const h=[150,112,168,128,96,140][((i%6)+6)%6]; far+=`L${x} ${h} L${x+95} ${h+60} `;
+    caps+=`<path d="M${x-26} ${h+21} L${x} ${h} L${x+26} ${h+21} L${x+14} ${h+16} L${x+4} ${h+24} L${x-8} ${h+15}Z" fill="#fff"/>`;
+  }
+  s += `<path d="${far} L4400 330Z" fill="#cfe2f0"/>${caps}`;
+  // 近山
+  let near='M-4000 340 ', caps2='';
+  for(let x=-3300,i=0;x<=3600;x+=150,i++){
+    const h=[208,186,224,196,214][((i%5)+5)%5]; near+=`L${x} ${h} L${x+75} ${h+40} `;
+    caps2+=`<path d="M${x-18} ${h+13} L${x} ${h} L${x+18} ${h+13} L${x+8} ${h+10} L${x} ${h+16} L${x-8} ${h+10}Z" fill="#f4f9fd"/>`;
+  }
+  s += `<path d="${near} L4400 340Z" fill="#b8d3e8"/>${caps2}`;
+  // 遠處的纜車塔
+  [-170,530,-480,840].forEach(x=>{
+    s += `<path d="M${x-12} 330 L${x-4} ${CABLE_Y+4} L${x+4} ${CABLE_Y+4} L${x+12} 330Z" fill="#8a90a6"/>
+      <rect x="${x-30}" y="${CABLE_Y-4}" width="60" height="8" rx="4" fill="#6b6f86"/>`;
+  });
+  // 雪地
+  s += `<rect x="-4000" y="300" width="8360" height="5000" fill="#f5faff"/>
+    <path d="M-4000 312 Q-3000 296 -2000 312 T0 310 Q90 296 180 308 T360 306 T600 312 T1200 306 T4400 312 V340 H-4000Z" fill="#fff"/>`;
+  for(let i=0;i<60;i++){ const x=-1400+((i*173)%3160), y=360+((i*97)%1600); s+=`<ellipse cx="${x}" cy="${y}" rx="${18+(i%4)*8}" ry="4" fill="#e6f1fa"/>`; }
+  // 樹（場地兩側和更外面）
+  const trees=[[-40,330,.9],[-95,360,1.1],[-160,320,.8],[-60,440,1],[-130,520,1.15],[-210,410,.9],[-80,640,1.1],[-170,700,1],
+               [400,330,.9],[455,360,1.1],[520,320,.8],[420,440,1],[490,520,1.15],[570,410,.9],[440,640,1.1],[530,700,1],
+               [22,326,.55],[340,326,.55],[-40,800,1],[400,800,1]];
+  trees.sort((a,b)=>a[1]-b[1]).forEach(([x,y,k])=>s+=pine(x,y,k));
+  // 纜索
+  s += `<path d="M-4000 ${CABLE_Y} H4400" stroke="#5d6275" stroke-width="3"/>`;
+  // 上車站
+  s += `<rect x="108" y="140" width="10" height="208" rx="3" fill="#b07a4c" stroke="#8a5d3b" stroke-width="2"/>
+    <rect x="242" y="140" width="10" height="208" rx="3" fill="#b07a4c" stroke="#8a5d3b" stroke-width="2"/>
+    <path d="M92 152 L180 104 L268 152Z" fill="#e8553f" stroke="#b9402f" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M96 150 L180 104 L264 150 L250 150 Q236 140 222 148 Q206 136 190 146 Q176 136 162 146 Q148 138 136 148 Q122 140 110 150Z" fill="#fff" opacity=".0"/>
+    <path d="M110 134 L180 96 L250 134 Q236 126 224 132 Q210 120 196 128 Q182 118 168 128 Q152 120 140 130 Q124 124 110 134Z" fill="#fff"/>
+    <rect x="144" y="126" width="72" height="22" rx="6" fill="#fff" stroke="#b9402f" stroke-width="2"/>
+    <text x="180" y="142" text-anchor="middle" font-size="13" font-weight="bold" fill="#c94a37" letter-spacing="3">上車處</text>`;
+  // 月台
+  s += `<rect x="116" y="345" width="128" height="17" rx="4" fill="#c9915e" stroke="#9a6a44" stroke-width="2.5"/>
+    <path d="M124 351 H236 M124 357 H236" stroke="#b27e4f" stroke-width="1.5"/>
+    <path d="M114 347 Q120 340 130 344 Q140 339 150 344 Q160 340 170 344 Q180 339 190 344 Q200 340 210 344 Q222 339 232 344 Q240 340 246 347Z" fill="#fff"/>`;
+  // 排隊的圍欄
+  const post=(x,y)=>`<rect x="${x-3}" y="${y-30}" width="6" height="32" rx="3" fill="#6b6f86"/><circle cx="${x}" cy="${y-31}" r="5" fill="#ffd166" stroke="#e0a92a" stroke-width="1.5"/>`;
+  const rope=(x1,x2,y)=>`<path d="M${x1} ${y-24} Q${(x1+x2)/2} ${y-14} ${x2} ${y-24}" fill="none" stroke="#e8553f" stroke-width="3.5" stroke-linecap="round"/>`;
+  s += rope(30,150,452)+rope(150,270,452)+post(30,452)+post(150,452)+post(270,452);
+  s += rope(90,210,522)+rope(210,330,522)+post(90,522)+post(210,522)+post(330,522);
+  bgL.innerHTML = s;
+}
+
+/* ================= 雪花 ================= */
+const flakes=[];
+function initSnow(){
+  for(let i=0;i<46;i++){
+    const c=node('circle',{r:(1.4+Math.random()*2.2).toFixed(1),fill:'#fff',opacity:(.6+Math.random()*.4).toFixed(2)});
+    snowL.appendChild(c);
+    flakes.push({n:c,x:Math.random(),y:Math.random(),v:18+Math.random()*26,ph:Math.random()*6});
+  }
+}
+function moveSnow(dt){
+  flakes.forEach(f=>{
+    f.y += f.v*dt/VIEW.h;
+    if(f.y>1){ f.y-=1; f.x=Math.random(); }
+    const x=VIEW.x+f.x*VIEW.w+Math.sin(T*1.2+f.ph)*8, y=VIEW.y+f.y*VIEW.h;
+    f.n.setAttribute('cx',x.toFixed(1)); f.n.setAttribute('cy',y.toFixed(1));
+  });
+}
+
+/* ================= 補間動畫 ================= */
+let tweens=[];
+function tween(dur,fn,done){ tweens.push({t:0,dur,fn,done}); }
+function runTweens(ms){
+  const list=tweens; tweens=[];
+  const keep=[];
+  list.forEach(tw=>{
+    tw.t+=ms; const k=Math.min(1,tw.t/tw.dur); tw.fn(k);
+    if(k>=1){ if(tw.done) tw.done(); } else keep.push(tw);
+  });
+  tweens=keep.concat(tweens);
+}
+
+/* ================= 纜車椅 ================= */
+let chairs=[], chairId=0;
+let warm=0, badRun=0;
+function genState(){
+  if(mode!=='play'){ const r=Math.random(); return r<.42?'empty':r<.82?'occ':'broken'; }
+  if(warm>0){ warm--; badRun=0; return 'empty'; }
+  if(badRun>=3){ badRun=0; return 'empty'; }
+  const pBad=Math.min(.56,.38+score*.0025);
+  const st = Math.random()<pBad ? (Math.random()<.64?'occ':'broken') : 'empty';
+  badRun = st==='empty'?0:badRun+1;
+  return st;
+}
+function makeChair(x,state){
+  const g=node('g',{},chairInner(state));
+  const c={x,state,n:g,id:chairId++,ph:Math.random()*6};
+  if(state==='occ'){
+    const p=node('g',{},aniInner(rnd(KINDS),rnd(SCARF),false));
+    setT(p,0,SEAT_Y,S_SEAT,(Math.random()-.5)*8);
+    g.querySelector('.pax').appendChild(p);
+  }
+  placeChair(c);
+  chairL.appendChild(g);
+  return c;
+}
+function placeChair(c){
+  const sw=Math.sin(T*2.2+c.ph)*1.6;
+  c.n.setAttribute('transform',`translate(${c.x.toFixed(1)} ${CABLE_Y}) rotate(${sw.toFixed(2)})`);
+}
+function fillChairs(){
+  const L=VIEW.x-90, R=VIEW.x+VIEW.w+90;
+  while(chairs.length && chairs[chairs.length-1].x>R){ chairs.pop().n.remove(); }
+  if(!chairs.length) chairs.push(makeChair(BOARD_X-70,genState()));
+  while(chairs[0].x-SP>L-SP){ chairs.unshift(makeChair(chairs[0].x-SP,genState())); }
+  while(chairs[chairs.length-1].x+SP<R){ chairs.push(makeChair(chairs[chairs.length-1].x+SP,mode==='play'?(Math.random()<.5?'occ':'empty'):genState())); }
+}
+function resetChairs(){
+  chairs.forEach(c=>c.n.remove()); chairs=[];
+  chairs.push(makeChair(BOARD_X-70,genState()));
+  // 右邊（已經過了上車處）的椅子只是裝飾
+  const R=VIEW.x+VIEW.w+90;
+  while(chairs[chairs.length-1].x+SP<R) chairs.push(makeChair(chairs[chairs.length-1].x+SP,Math.random()<.55?'occ':'empty'));
+  fillChairs();
+}
+function moveChairs(dt){
+  const dx=speed*dt;
+  chairs.forEach(c=>{ c.x+=dx; placeChair(c); });
+  fillChairs();
+}
+
+/* ================= 排隊的動物 ================= */
+let queue=[], staffNode=null, staffArm=null;
+function makeQ(kind,x,y){
+  const g=node('g',{},aniInner(kind,rnd(SCARF)));
+  const q={n:g,kind,x,y,ph:Math.random()*6,moving:false};
+  setT(g,x,y,S_STAND);
+  return q;
+}
+function sortQueueDOM(){
+  const items=queue.map((q,i)=>({q,y:QPOS[i]?QPOS[i][1]:q.y,x:QPOS[i]?QPOS[i][0]:q.x}))
+    .sort((a,b)=>a.y-b.y||a.x-b.x).map(o=>o.q);
+  queueL.appendChild(staffNode);
+  items.forEach(q=>queueL.appendChild(q.n));
+}
+function buildQueue(){
+  queue.forEach(q=>q.n.remove()); queue=[];
+  QPOS.forEach(([x,y])=>queue.push(makeQ(rnd(KINDS),x,y)));
+  sortQueueDOM();
+}
+function bobQueue(){
+  queue.forEach(q=>{ if(!q.moving) setT(q.n,q.x,q.y,S_STAND*(1+Math.sin(T*4+q.ph)*.018)); });
+}
+function advanceQueue(dur,done){
+  const nq=makeQ(rnd(KINDS),QPOS[QPOS.length-1][0]+70,QPOS[QPOS.length-1][1]);
+  queueL.appendChild(nq.n); queue.push(nq);
+  queue.forEach((q,i)=>{
+    const [tx,ty]=QPOS[i], sx=q.x, sy=q.y;
+    if(sx===tx&&sy===ty) return;
+    q.moving=true;
+    tween(dur,k=>{
+      const e=easeInOut(k);
+      q.x=lerp(sx,tx,e); q.y=lerp(sy,ty,e);
+      setT(q.n,q.x,q.y-Math.sin(Math.PI*k)*7,S_STAND);
+    },()=>{ q.moving=false; });
+  });
+  sortQueueDOM();
+  tween(dur,()=>{},done);
+}
+function waveStaff(){
+  if(!staffArm) return;
+  tween(260,k=>{
+    const a = k<.4 ? lerp(0,-40,k/.4) : lerp(-40,0,(k-.4)/.6);
+    staffArm.setAttribute('transform',`rotate(${a.toFixed(1)} 72 92)`);
+  });
+}
+
+/* ================= 遊戲流程 ================= */
+let mode='title', T=0, playT=0, speed=IDLE, score=0, ready=false, hintTimer=null;
+
+function startGame(){
+  closeModals();
+  mode='play'; score=0; playT=0; speed=V0; warm=3; badRun=0;
+  tweens=[];
+  fxL.innerHTML='';
+  resetChairs(); buildQueue();
+  ready=true;
+  updateHUD();
+  show('sGame');
+}
+function tap(){
+  if(mode!=='play'||!ready) return;
+  ready=false;
+  waveStaff();
+  const c=chairs.find(c=>Math.abs(c.x-BOARD_X)<=ZONE);
+  const a=queue.shift();
+  if(c && c.state==='empty'){
+    boardChair(a,c);
+    score++;
+    updateHUD();
+    const t=TIERS.indexOf(score);
+    if(t>0) showToast(t);
+    const dur=Math.max(150,Math.min(240,.45*SP/speed*1000));
+    advanceQueue(dur,()=>{ if(mode==='play') ready=true; });
+  }else{
+    failBoard(a,c, !c ? 'none' : c.state==='broken' ? 'broken' : 'occ');
+  }
+}
+function boardChair(a,c){
+  c.state='mine';
+  const pax=c.n.querySelector('.pax');
+  pax.appendChild(a.n);
+  const fx=a.x-c.x, fy=STAND_Y-(CABLE_Y+SEAT_Y);
+  const tilt=(Math.random()-.5)*8;
+  tween(200,k=>{
+    const e=easeOut(k);
+    setT(a.n, fx*(1-e), SEAT_Y+fy*(1-e)-Math.sin(Math.PI*k)*26, lerp(S_STAND,S_SEAT,e), tilt*e);
+  });
+  plusOne(c);
+}
+function plusOne(c){
+  const t=node('text',{'text-anchor':'middle','font-size':'20','font-weight':'bold',fill:'#3d7fb3',stroke:'#fff','stroke-width':'4','paint-order':'stroke'},'+1');
+  t.setAttribute('x',c.x.toFixed(1)); t.setAttribute('y',CABLE_Y+70);
+  fxL.appendChild(t);
+  tween(700,k=>{
+    t.setAttribute('x',(c.x).toFixed(1)); t.setAttribute('y',(CABLE_Y+70-k*34).toFixed(1));
+    t.setAttribute('opacity',(1-Math.max(0,k-.5)*2).toFixed(2));
+  },()=>t.remove());
+}
+function failBoard(a,c,reason){
+  mode='over';
+  fxL.appendChild(a.n);
+  const sx=a.x, sy=a.y;
+  tween(220,k=>{
+    const cx=c?c.x:sx;
+    setT(a.n, lerp(sx,cx,k), lerp(sy,CABLE_Y+SEAT_Y,k)-Math.sin(Math.PI*k)*26, lerp(S_STAND,S_SEAT+.03,k));
+  },()=>{
+    if(c && reason==='occ') bang(c);
+    if(c && reason==='broken') shakeChair(c);
+    const x0=c?c.x:sx, dir=reason==='none'?-1:1;
+    tween(620,k=>{
+      const e=k*k;
+      setT(a.n, x0+dir*30*k, lerp(CABLE_Y+SEAT_Y,392,e), S_SEAT+.03, dir*95*e);
+    },()=>{
+      dizzy(x0+dir*30, 360);
+      setTimeout(()=>showOver(reason),650);
+    });
+  });
+}
+function bang(c){
+  const g=node('g',{transform:'translate(22 74)'},`<circle r="11" fill="#fff" stroke="#e0524a" stroke-width="2.5"/><text y="5.5" text-anchor="middle" font-size="16" font-weight="bold" fill="#e0524a">!</text>`);
+  c.n.appendChild(g);
+}
+function shakeChair(c){
+  const sign=c.n.querySelector('text'); if(!sign) return;
+  tween(400,k=>{ c.ph=Math.sin(k*30)*3; });
+}
+function dizzy(x,y){
+  const g=node('g');
+  for(let i=0;i<3;i++) g.appendChild(node('path',{d:starD(0,0,7,3.2),fill:'#ffd45a',stroke:'#d9a22a','stroke-width':'1.5'}));
+  fxL.appendChild(g);
+  tween(2000,k=>{
+    [...g.children].forEach((s,i)=>{
+      const a=k*Math.PI*4+i*Math.PI*2/3;
+      s.setAttribute('transform',`translate(${(x+Math.cos(a)*20).toFixed(1)} ${(y+Math.sin(a)*6).toFixed(1)})`);
+    });
+  });
+}
+
+/* ================= 主迴圈 ================= */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(mode!=='pause'){
+    T+=dt;
+    if(mode==='play'){ playT+=dt; speed=Math.min(VMAX,V0+1.5*playT+1.6*score); }
+    else speed+=(IDLE-speed)*Math.min(1,dt*1.2);
+    moveChairs(dt);
+    runTweens(dt*1000);
+    bobQueue();
+    moveSnow(dt);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= HUD ================= */
+function tierOf(n){ return n>=TIERS[3]?3:n>=TIERS[2]?2:n>=TIERS[1]?1:0; }
+function updateHUD(){
+  $('scoreNum').textContent=score;
+  const t=tierOf(score);
+  $('hudStars').innerHTML=[1,2,3].map(i=>starSVG(i<=t)).join('');
+  $('goalTxt').textContent = t>=3 ? '三星達成！繼續挑戰紀錄' : `下一個目標 ${TIERS[t+1]} 隻`;
+}
+function showToast(t){
+  const el=$('toast');
+  el.innerHTML=[1,2,3].slice(0,t).map(()=>starSVG(true)).join('')+`達成${STAR_NAME[t]}纜車證書！`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+
+/* ================= 存檔 ================= */
+function load(k,def){ try{ const v=localStorage.getItem(KEY+k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function save(k,v){ try{ localStorage.setItem(KEY+k,JSON.stringify(v)); }catch(e){} }
+function today(){ const t=new Date(); return `${t.getFullYear()} 年 ${t.getMonth()+1} 月 ${t.getDate()} 日`; }
+function shortDate(){ const t=new Date(); return `${t.getFullYear()}/${t.getMonth()+1}/${t.getDate()}`; }
+
+function recordResult(){
+  const best=load('best',0), isNew=score>best && score>0;
+  if(isNew) save('best',score);
+  if(score>0){
+    const top=load('top',[]); top.push({s:score,d:shortDate()});
+    top.sort((a,b)=>b.s-a.s); save('top',top.slice(0,5));
+  }
+  const certs=load('certs',{}), t=tierOf(score);
+  for(let i=1;i<=t;i++){
+    if(!certs[i]) certs[i]={d:today(),s:score};
+    else if(score>certs[i].s) certs[i].s=score;
+  }
+  save('certs',certs);
+  return {isNew,best:Math.max(best,score),tier:t};
+}
+
+/* ================= 結算 ================= */
+const REASON={
+  none:['撲空了！','還沒有椅子就跳上去，跌進雪堆裡了。'],
+  occ:['撞在一起了！','那張椅子已經有乘客了，兩個人撞成一團。'],
+  broken:['椅子壞掉了！','那是故障的椅子，乘客摔下來了。']
+};
+function showOver(reason){
+  const r=recordResult();
+  $('overTitle').textContent=REASON[reason][0];
+  $('overReason').textContent=REASON[reason][1];
+  $('overScore').textContent=score;
+  $('newRec').style.display=r.isNew?'':'none';
+  $('overBest').textContent=`最高紀錄 ${r.best} 隻`;
+  $('overTiers').innerHTML=[1,2,3].map(i=>`<div class="tier${r.tier>=i?' got':''}"><div class="ts">${[1,2,3].slice(0,i).map(()=>starSVG(r.tier>=i)).join('')}</div><div class="tn">${TIERS[i]} 隻</div></div>`).join('');
+  const cc=$('certCall');
+  if(r.tier>0){
+    cc.innerHTML=`<button class="btn gold" id="getCert">領取${STAR_NAME[r.tier]}纜車證書</button>`;
+    $('getCert').onclick=()=>{ closeModals(); showCert(r.tier); };
+  }else{
+    cc.innerHTML=`<div class="needtxt">再送 ${TIERS[1]-score} 隻上纜車，就能拿到一星證書</div>`;
+  }
+  $('overModal').classList.add('on');
+}
+
+/* ================= 證書 ================= */
+const CERT={
+  1:{sub:'ONE STAR SKI LIFT CERTIFICATE', c:['#a9d8f0','#4a9cc9','#e4f3fb','#2f6f96'], ani:['rabbit','penguin','chick']},
+  2:{sub:'TWO STAR SKI LIFT CERTIFICATE', c:['#cdb6ea','#8a62c0','#f0e8fa','#5e3d8f'], ani:['fox','bear','mouse','cat']},
+  3:{sub:'THREE STAR SKI LIFT CERTIFICATE',c:['#f6d07a','#d9a22a','#f6e6bf','#a8701e'], ani:['pig','frog','penguin','cow','rabbit']}
+};
+function showCert(t){
+  const C=CERT[t], box=$('certBox'), rec=load('certs',{})[t]||{d:today(),s:TIERS[t]};
+  ['--c1','--c2','--c3','--c4'].forEach((v,i)=>box.style.setProperty(v,C.c[i]));
+  $('certSub').textContent=C.sub;
+  $('certStars').innerHTML=[1,2,3].map(i=>starSVG(i<=t)).join('');
+  $('certText').innerHTML=`在玫瑰金纜車站擔任工作人員，<br>最多一次幫 <b>${rec.s}</b> 位動物乘客坐上纜車，<br>達成 <b>${TIERS[t]}</b> 位的目標，特此頒發${STAR_NAME[t]}證書。`;
+  $('certAni').innerHTML=C.ani.map(a=>`<svg viewBox="0 0 100 100">${aniInner(a,SCARF[(a.length)%SCARF.length])}</svg>`).join('');
+  $('certDate').textContent=rec.d;
+  $('certName').value=load('name','');
+  $('certTop').innerHTML=`<path d="M20 40 L10 60 L22 56 L28 64 L36 44Z M76 40 L86 60 L74 56 L68 64 L60 44Z" fill="${C.c[1]}"/>
+    <circle cx="48" cy="30" r="26" fill="${C.c[0]}" stroke="${C.c[1]}" stroke-width="4"/>
+    <circle cx="48" cy="30" r="19" fill="#fff" fill-opacity=".55" stroke="#fff" stroke-width="2" stroke-dasharray="3 4"/>
+    <path d="M26 16 L70 12" stroke="#5d6275" stroke-width="2"/>
+    <g transform="translate(48 15) scale(.24)">${chairInner('empty').replace('<g class="pax"></g>','')}</g>`;
+  $('certSeal').innerHTML=`<circle cx="50" cy="50" r="44" fill="none" stroke="#d0564a" stroke-width="5"/>
+    <circle cx="50" cy="50" r="36" fill="none" stroke="#d0564a" stroke-width="2"/>
+    <text x="50" y="44" text-anchor="middle" font-size="16" font-weight="bold" fill="#d0564a" letter-spacing="2">纜車</text>
+    <text x="50" y="66" text-anchor="middle" font-size="16" font-weight="bold" fill="#d0564a" letter-spacing="2">認證</text>
+    <path d="M22 50 h8 M70 50 h8" stroke="#d0564a" stroke-width="3" stroke-linecap="round"/>`;
+  mode='title';
+  show('sCert');
+}
+
+/* ================= 首頁 / 紀錄 ================= */
+function updateTitle(){
+  $('bestTitle').textContent=load('best',0);
+  const certs=load('certs',{});
+  let h=`<button class="chipbtn" id="recBtn"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#fff" stroke="#3d7fb3" stroke-width="2"/><path d="M8 8 H16 M8 12 H16 M8 16 H13" stroke="#5aa9d6" stroke-width="2" stroke-linecap="round"/></svg>我的紀錄</button>`;
+  [1,2,3].forEach(i=>{ if(certs[i]) h+=`<button class="chipbtn" data-cert="${i}">${starSVG(true)}${STAR_NAME[i]}證書</button>`; });
+  $('titleRow').innerHTML=h;
+  $('recBtn').onclick=showRecords;
+  $('titleRow').querySelectorAll('[data-cert]').forEach(b=>b.onclick=()=>showCert(+b.dataset.cert));
+}
+function showRecords(){
+  const top=load('top',[]), certs=load('certs',{});
+  $('recTop').innerHTML = top.length
+    ? `<table class="reclist">${top.map((r,i)=>`<tr><td>${i+1}</td><td>${r.s} 隻</td><td>${r.d}</td></tr>`).join('')}</table>`
+    : `<div class="emptyrec">還沒有紀錄，快去上班吧！</div>`;
+  const got=[1,2,3].filter(i=>certs[i]);
+  $('recCert').innerHTML = got.length
+    ? `<table class="reclist">${got.map(i=>`<tr><td>${starSVG(true)}</td><td>${STAR_NAME[i]}纜車證書</td><td>${certs[i].d}</td></tr>`).join('')}</table>`
+    : `<div class="emptyrec">送 ${TIERS[1]} 隻動物上纜車就能拿到第一張證書</div>`;
+  $('recCert').querySelectorAll('td svg').forEach(s=>{ s.style.width='20px'; s.style.height='20px'; s.style.verticalAlign='middle'; });
+  $('recModal').classList.add('on');
+}
+function goTitle(){
+  closeModals();
+  mode='title';
+  fxL.innerHTML='';
+  if(queue.length<QPOS.length) buildQueue();
+  updateTitle();
+  show('sTitle');
+}
+
+/* ================= 畫面切換 ================= */
+function show(id){ document.querySelectorAll('#main .screen').forEach(s=>s.classList.toggle('on',s.id===id)); }
+function closeModals(){ document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on')); }
+function pause(){ if(mode!=='play') return; mode='pause'; $('pauseModal').classList.add('on'); }
+function resume(){ $('pauseModal').classList.remove('on'); if(mode==='pause'){ mode='play'; last=performance.now(); } }
+
+$('startBtn').onclick=startGame;
+$('pauseBtn').onclick=pause;
+$('pauseGo').onclick=resume;
+$('pauseHome').onclick=goTitle;
+$('overHome').onclick=goTitle;
+$('overAgain').onclick=startGame;
+$('certHome').onclick=goTitle;
+$('certPlay').onclick=startGame;
+$('recClose').onclick=()=>$('recModal').classList.remove('on');
+$('certName').addEventListener('input',e=>save('name',e.target.value));
+
+/* 點畫面讓乘客上車（按鈕除外） */
+window.addEventListener('pointerdown',e=>{
+  if(mode!=='play' || !e.isPrimary) return;
+  if(e.target.closest && e.target.closest('button')) return;
+  e.preventDefault();
+  tap();
+},{passive:false});
+document.addEventListener('keydown',e=>{
+  if((e.code==='Space'||e.code==='Enter') && mode==='play'){ e.preventDefault(); tap(); }
+});
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) pause(); });
+
+/* ================= 禁止縮放、下拉重整 ================= */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchstart',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now();
+  const t=e.target;
+  if(now-lastTouchEnd<350 && !(t.closest && (t.closest('button')||t.closest('input')))) e.preventDefault();
+  lastTouchEnd=now;
+},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('wheel',e=>{ if(e.ctrlKey) e.preventDefault(); },{passive:false});
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key)) e.preventDefault(); });
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ================= 開始 ================= */
+layout();
+window.addEventListener('resize',layout);
+window.addEventListener('orientationchange',()=>setTimeout(layout,200));
+if(window.visualViewport) window.visualViewport.addEventListener('resize',layout);
+buildBG();
+staffNode=node('g',{},STAFF_SVG);
+setT(staffNode,STAFF_POS[0],STAFF_POS[1],.62,0,124);
+queueL.appendChild(staffNode);
+staffArm=staffNode.querySelector('#staffArm');
+buildQueue();
+resetChairs();
+initSnow();
+updateTitle();
+updateHUD();
+requestAnimationFrame(frame);
+</script>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
