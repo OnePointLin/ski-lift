@@ -163,7 +163,7 @@
       <button class="btn" id="startBtn">開始上班</button>
       <div class="minirow" id="titleRow"></div>
     </div>
-    <div class="ver">v2026.12.08 20:40</div>
+    <div class="ver">v2026.12.10 08:34</div>
   </section>
 
   <!-- 遊戲 HUD -->
@@ -704,8 +704,11 @@ function dizzy(x,y){
 
 
 /* ================= 音樂與音效（全部用 Web Audio 即時合成，不需要音檔） ================= */
+/* iOS：讓聲音走「播放」通道，靜音鍵開著也聽得到 */
+try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
 const AU={ctx:null,master:null,music:null,sfx:null,noise:null,on:load('sound',true),step:0,next:0,playing:false};
 function audioInit(){
+  try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
   if(AU.ctx){ if(AU.ctx.state==='suspended' && !document.hidden && mode!=='pause') AU.ctx.resume(); return; }
   const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
   const ctx=AU.ctx=new C();
